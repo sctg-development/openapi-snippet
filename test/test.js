@@ -4,20 +4,47 @@ import test from 'tape';
 import { getSnippets, getEndpointSnippets } from '../index.js';
 
 import { createHarParameterObjects } from '../openapi-to-har.js';
+import fs from 'fs';
 
-import InstagramOpenAPI from './instagram_swagger.json' assert { type: "json" };
-import BloggerOpenAPI from './blogger_swagger.json' assert { type: "json" };
-import GitHubOpenAPI from './github_swagger.json' assert { type: "json" };
-import WatsonOpenAPI from './watson_alchemy_language_swagger.json' assert { type: "json" };
-import IBMOpenAPI from './ibm_watson_alchemy_data_news_api.json' assert { type: "json" };
-import PetStoreOpenAPI from './petstore_swagger.json' assert { type: "json" };
-import PetStoreOpenAPI3 from './petstore_oas.json' assert { type: "json" };
-import ParameterSchemaReferenceAPI from './parameter_schema_reference.json' assert { type: "json" };
-import ParameterExampleReferenceAPI from './parameter_example_swagger.json' assert { type: "json" };
-import FormDataExampleReferenceAPI from './form_data_example.json' assert { type: "json" };
-import FormUrlencodedExampleAPI from './form_urlencoded_example.json' assert { type: "json" };
-import MultipleRequestContentReferenceAPI from './multiple_request_content.json' assert { type: "json" };
-import ParameterVariationsAPI from './parameter_variations_swagger.json' assert { type: "json" };
+const InstagramOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./instagram_swagger.json', import.meta.url), 'utf8')
+);
+const BloggerOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./blogger_swagger.json', import.meta.url), 'utf8')
+);
+const GitHubOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./github_swagger.json', import.meta.url), 'utf8')
+);
+const WatsonOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./watson_alchemy_language_swagger.json', import.meta.url), 'utf8')
+);
+const IBMOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./ibm_watson_alchemy_data_news_api.json', import.meta.url), 'utf8')
+);
+const PetStoreOpenAPI = JSON.parse(
+  fs.readFileSync(new URL('./petstore_swagger.json', import.meta.url), 'utf8')
+);
+const PetStoreOpenAPI3 = JSON.parse(
+  fs.readFileSync(new URL('./petstore_oas.json', import.meta.url), 'utf8')
+);
+const ParameterSchemaReferenceAPI = JSON.parse(
+  fs.readFileSync(new URL('./parameter_schema_reference.json', import.meta.url), 'utf8')
+);
+const ParameterExampleReferenceAPI = JSON.parse(
+  fs.readFileSync(new URL('./parameter_example_swagger.json', import.meta.url), 'utf8')
+);
+const FormDataExampleReferenceAPI = JSON.parse(
+  fs.readFileSync(new URL('./form_data_example.json', import.meta.url), 'utf8')
+);
+const FormUrlencodedExampleAPI = JSON.parse(
+  fs.readFileSync(new URL('./form_urlencoded_example.json', import.meta.url), 'utf8')
+);
+const MultipleRequestContentReferenceAPI = JSON.parse(
+  fs.readFileSync(new URL('./multiple_request_content.json', import.meta.url), 'utf8')
+);
+const ParameterVariationsAPI = JSON.parse(
+  fs.readFileSync(new URL('./parameter_variations_swagger.json', import.meta.url), 'utf8')
+);
 
 test('Getting snippets should not result in error or undefined', function (t) {
   t.plan(1);
@@ -48,6 +75,126 @@ test('Getting snippets for endpoint should not result in error or undefined', fu
     ['c_libcurl']
   );
   t.notEqual(result, undefined);
+});
+
+test('Generating Rust snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['rust_reqwest']
+  );
+  t.notEqual(result, undefined);
+  t.true(/use reqwest/.test(result.snippets[0].content));
+});
+
+test('Generating Go snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['go_native']
+  );
+  t.notEqual(result, undefined);
+  t.true(/http.NewRequest/.test(result.snippets[0].content));
+});
+
+test('Generating PHP snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['php_curl']
+  );
+  t.notEqual(result, undefined);
+  t.true(/CURLOPT_URL/.test(result.snippets[0].content));
+});
+
+test('Generating JS fetch snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['javascript_fetch']
+  );
+  t.notEqual(result, undefined);
+  t.true(/fetch\(/.test(result.snippets[0].content));
+});
+
+test('Generating Python snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['python_python3']
+  );
+  t.notEqual(result, undefined);
+  t.true(/http.client/.test(result.snippets[0].content));
+});
+
+test('Generating shell curl snippet should work', function (t) {
+  t.plan(2);
+
+  const result = getEndpointSnippets(
+    InstagramOpenAPI,
+    '/media/popular',
+    'get',
+    ['shell_curl']
+  );
+  t.notEqual(result, undefined);
+  t.true(/curl /.test(result.snippets[0].content) || /-H 'Authorization: Bearer/.test(result.snippets[0].content));
+});
+
+test('Generating all snippets for Rust should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['rust_reqwest']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'rust_reqwest'));
+});
+
+test('Generating all snippets for Go should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['go_native']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'go_native'));
+});
+
+test('Generating all snippets for PHP should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['php_curl']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'php_curl'));
+});
+
+test('Generating all snippets for JS fetch should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['javascript_fetch']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'javascript_fetch'));
+});
+
+test('Generating all snippets for Python should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['python_python3']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'python_python3'));
+});
+
+test('Generating all snippets for shell curl should work', function (t) {
+  t.plan(2);
+  const results = getSnippets(PetStoreOpenAPI, ['shell_curl']);
+  t.notEqual(results, undefined);
+  t.true(results[0].snippets.some((s) => s.id === 'shell_curl'));
 });
 
 test('Getting snippets for IBM Watson Alchemy Language should work', function (t) {
