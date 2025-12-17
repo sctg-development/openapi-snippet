@@ -1,6 +1,6 @@
 {
   "name": "@sctg/openapi-snippet",
-  "version": "0.15.0",
+  "version": "1.0.0",
   "description": "Generates code snippets from Open API (previously Swagger) documents.",
   "type": "module",
   "repository": {
@@ -15,10 +15,17 @@
   ],
   "author": "Erik Wittern",
   "license": "MIT",
-  "main": "index.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "test": "node test/test.js | tap-spec",
-    "build": "webpack"
+    "build": "tsc && webpack --config webpack.config.mjs"
   },
   "dependencies": {
     "@sctg/httpsnippet": "^3.0.12",
@@ -33,6 +40,7 @@
   },
   "devDependencies": {
     "@babel/preset-env": "^7.25.8",
+    "@types/node": "^20.0.0",
     "babel-loader": "^10.0.0",
     "process": "^0.11.10",
     "stream-browserify": "^3.0.0",
@@ -41,6 +49,7 @@
     "vm-browserify": "^1.1.0",
     "tap-spec": "^5.0.0",
     "tape": "^5.9.0",
+    "typescript": "^5.0.0",
     "uglifyify": "^5.0.0",
     "webpack": "^5.95.0",
     "webpack-cli": "^6.0.1"

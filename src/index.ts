@@ -1,0 +1,250 @@
+/**
+ * openapi-snippet
+ *
+ * Generates code snippets from Open API (previously Swagger) documents.
+ *
+ * Author: Erik Wittern
+ * License: MIT
+ */
+
+import { getEndpoint, getAll } from './openapi-to-har.js';
+import { HTTPSnippet, availableTargets } from '@sctg/httpsnippet';
+
+interface SnippetItem {
+    id: string;
+    mimeType?: string;
+    title: string;
+    content: string;
+}
+
+interface EndpointSnippetResult {
+    method: string;
+    url: string;
+    description?: string;
+    resource?: string;
+    snippets: SnippetItem[];
+}
+
+interface AllSnippetsResult extends EndpointSnippetResult { }
+
+interface FormatTargetResult {
+    title: string;
+    language: string;
+    library?: string;
+}
+
+/**
+ * Return snippets for endpoint identified using path and method in the given
+ * OpenAPI document.
+ */
+export const getEndpointSnippets = function (
+    openApi: any,
+    path: string,
+    method: string,
+    targets: string[],
+    values?: Record<string, any>
+): EndpointSnippetResult {
+    // if optional parameter is not provided, set it to empty object
+    if (typeof values === 'undefined') {
+        values = {};
+    }
+
+    const hars = getEndpoint(openApi, path, method, values);
+
+    const snippets: SnippetItem[] = [];
+    for (const har of hars) {
+        // Ensure postData exists for HTTPSnippet compatibility
+        const harForSnippet = {
+            ...har,
+            postData: har.postData || { mimeType: '', text: '' }
+        };
+        const snippet = new HTTPSnippet(harForSnippet as any);
+        snippets.push(
+            ...getSnippetsForTargets(
+                targets,
+                snippet,
+                (har as any).comment ? (har as any).comment : undefined
+            )
+        );
+    }
+
+    // use first element since method, url, and description
+    // are the same for all elements
+    return {
+        method: hars[0].method,
+        url: hars[0].url,
+        description: (hars[0] as any).description,
+        resource: getResourceName(hars[0].url),
+        snippets: snippets,
+    };
+};
+
+/**
+ * Return snippets for all endpoints in the given OpenAPI document.
+ */
+export const getSnippets = function (openApi: any, targets: string[]): AllSnippetsResult[] {
+    const endpointHarInfoList = getAll(openApi);
+
+    const results: AllSnippetsResult[] = [];
+    for (let i in endpointHarInfoList) {
+        // create HTTPSnippet object:
+        const harInfo = endpointHarInfoList[i];
+        const snippets: SnippetItem[] = [];
+        for (const har of harInfo.hars) {
+            // Ensure postData exists for HTTPSnippet compatibility
+            const harForSnippet = {
+                ...har,
+                postData: har.postData || { mimeType: '', text: '' }
+            };
+            const snippet = new HTTPSnippet(harForSnippet as any);
+            snippets.push(...getSnippetsForTargets(targets, snippet, (har as any).comment));
+        }
+
+        results.push({
+            method: harInfo.method,
+            url: harInfo.url,
+            description: harInfo.description,
+            resource: getResourceName(harInfo.url),
+            snippets,
+        });
+    }
+
+    // sort results:
+    results.sort((a, b) => {
+        if (a.resource! < b.resource!) {
+            return -1;
+        } else if (a.resource! > b.resource!) {
+            return 1;
+        } else {
+            return getMethodOrder(a.method.toLowerCase(), b.method.toLowerCase());
+        }
+    });
+
+    return results;
+};
+
+/**
+ * Determine the order of HTTP methods.
+ */
+const getMethodOrder = function (a: string, b: string): number {
+    const order = ['get', 'post', 'put', 'delete', 'patch'];
+    if (order.indexOf(a) === -1) {
+        return 1;
+    } else if (order.indexOf(b) === -1) {
+        return -1;
+    } else if (order.indexOf(a) < order.indexOf(b)) {
+        return -1;
+    } else if (order.indexOf(a) > order.indexOf(b)) {
+        return 1;
+    } else {
+        return 0;
+    }
+};
+
+/**
+ * Determines the name of the resource exposed by the method.
+ * E.g., ../users/{userId} --> users
+ */
+const getResourceName = function (urlStr: string): string | undefined {
+    const pathComponents = urlStr.split('/');
+    for (let i = pathComponents.length - 1; i >= 0; i--) {
+        const cand = pathComponents[i];
+        if (cand !== '' && !/^{/.test(cand)) {
+            return cand;
+        }
+    }
+};
+
+/**
+ * Format the given target by splitting up language and library and making sure
+ * that HTTP Snippet supports them.
+ */
+const formatTarget = function (targetStr: string): FormatTargetResult | null {
+    const language = targetStr.split('_')[0];
+    const title = capitalizeFirstLetter(language);
+    let library = targetStr.split('_')[1];
+
+    const validTargets = availableTargets();
+    let validLanguage = false;
+    let validLibrary = false;
+    for (let i in validTargets) {
+        const target = validTargets[i];
+        if (language === target.key) {
+            validLanguage = true;
+            if (typeof library === 'undefined') {
+                library = target.default;
+                validLibrary = true;
+            } else {
+                for (let j in target.clients) {
+                    const client = target.clients[j];
+                    if (library === client.key) {
+                        validLibrary = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (!validLanguage || !validLibrary) {
+        return null;
+    }
+
+    return {
+        title:
+            typeof library !== 'undefined'
+                ? title + ' + ' + capitalizeFirstLetter(library)
+                : title,
+        language,
+        library,
+    };
+};
+
+/**
+ * Generate code snippets for each of the supplied targets
+ */
+export const getSnippetsForTargets = function (
+    targets: string[],
+    snippet: HTTPSnippet,
+    mimeType?: string
+): SnippetItem[] {
+    const snippets: SnippetItem[] = [];
+    let convertOptions: Record<string, any> = {};
+    for (let j in targets) {
+        const target = formatTarget(targets[j]);
+        if (!target) throw new Error('Invalid target: ' + targets[j]);
+        if (target.title === 'Shell + Curl') {
+            convertOptions['short'] = true;
+        } else {
+            convertOptions = {};
+        }
+        const convertResult = snippet.convert(
+            target.language as any,
+            typeof target.library !== 'undefined' ? (target.library as any) : undefined,
+            convertOptions
+        );
+        const content = typeof convertResult === 'string' ? convertResult : (typeof convertResult === 'object' && convertResult ? JSON.stringify(convertResult) : '');
+        snippets.push({
+            id: targets[j],
+            ...(mimeType !== undefined && { mimeType: mimeType }),
+            title: target.title,
+            content: content,
+        });
+    }
+    return snippets;
+};
+
+const capitalizeFirstLetter = function (string: string): string {
+    return string.charAt(0).toUpperCase() + string.slice(1);
+};
+
+export const OpenAPISnippets = {
+    getSnippets,
+    getEndpointSnippets,
+};
+
+// The if is only for when this is run from the browser
+if (typeof window !== 'undefined') {
+    // replace/create the global namespace
+    (window as any).OpenAPISnippets = OpenAPISnippets;
+}

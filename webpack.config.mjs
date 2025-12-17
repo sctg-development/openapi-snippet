@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const commonConfig = {
-    entry: './index.js', // Point d'entrée de votre application
+    entry: './dist/index.js', // Point d'entrée du fichier TypeScript compilé
     output: {
         filename: 'openapisnippet.min.js', // Nom du fichier de sortie
         path: path.resolve(__dirname, 'dist'), // Répertoire de sortie
@@ -38,7 +38,7 @@ const commonConfig = {
                 test: /\.js$/,
                 exclude: /node_modules/,
                 use: {
-                    loader: 'babel-loader', // Utiliser Babel pour transpiler le code
+                    loader: 'babel-loader',
                     options: {
                         targets: 'defaults',
                         presets: [['@babel/preset-env']],
@@ -49,11 +49,10 @@ const commonConfig = {
     },
     plugins: [
         new webpack.ProvidePlugin({
-            OpenAPISnippets: './index.js', // Exposer OpenAPISnippets en tant que variable globale
+            OpenAPISnippets: './dist/index.js', // Exposer OpenAPISnippets en tant que variable globale
             process: 'process/browser',
         }),
     ],
-    // mode: 'production', // Mode production pour minifier le code
     devtool: 'source-map',
 };
 
@@ -79,3 +78,4 @@ const nonMinifiedConfig = {
 };
 
 export default [minifiedConfig, nonMinifiedConfig];
+
