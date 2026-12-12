@@ -49,8 +49,11 @@ jobs:
           git commit -m 'Update dist' dist/*
           git push origin main
 
-      - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPMJS_TOKEN}}
-        run: npm publish
-        continue-on-error: true
+      - name: Upgrade npm for trusted publishing
+        # Trusted publishing (OIDC) needs npm >= 11.5.1; the npm bundled with Node 22 is older.
+        run: npm install -g npm@^11.5.1
+
+      - name: Publish to npm (OIDC trusted publishing, with provenance)
+        # No NODE_AUTH_TOKEN: npm exchanges the job's id-token for a short-lived credential.
+        # Do not add continue-on-error: a failed publication must fail the run.
+        run: npm publish --provenance --access public
