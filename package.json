@@ -1,6 +1,6 @@
 {
   "name": "@sctg/openapi-snippet",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Generates code snippets from Open API (previously Swagger) documents.",
   "type": "module",
   "repository": {
@@ -24,14 +24,14 @@
     }
   },
   "scripts": {
-    "test": "node test/test.js | tap-spec",
+    "test": "node test/test.js",
     "build": "tsc && webpack --config webpack.config.mjs"
   },
   "dependencies": {
     "@sctg/httpsnippet": "^3.0.12",
     "buffer": "^6.0.3",
     "https-browserify": "^1.0.0",
-    "openapi-sampler": "^1.6.2",
+    "openapi-sampler": "^1.7.11",
     "path-browserify": "^1.0.1",
     "querystring-es3": "^0.2.1",
     "stream-http": "^3.2.0",
@@ -42,20 +42,24 @@
     "@babel/preset-env": "^7.25.8",
     "@types/node": "^20.0.0",
     "babel-loader": "^10.0.0",
-    "process": "^0.11.10",
-    "stream-browserify": "^3.0.0",
     "crypto-browserify": "^3.12.0",
     "events": "^3.3.0",
-    "vm-browserify": "^1.1.0",
-    "tap-spec": "^5.0.0",
-    "tape": "^5.9.0",
+    "process": "^0.11.10",
+    "stream-browserify": "^3.0.0",
+    "tape": "^5.11.0",
     "typescript": "^5.0.0",
-    "uglifyify": "^5.0.0",
+    "vm-browserify": "^1.1.0",
     "webpack": "^5.95.0",
     "webpack-cli": "^6.0.1"
   },
   "publishConfig": {
     "tag": "latest",
     "access": "public"
+  },
+  "overrides": {
+    "form-data": "^4.0.7",
+    "tape": {
+      "glob": "^15.0.3"
+    }
   }
 }
