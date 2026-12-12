@@ -26,8 +26,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
+          # No registry-url here: setup-node would write a token placeholder
+          # (NODE_AUTH_TOKEN=XXXXX-...) that npm sends instead of the OIDC credential.
           node-version: "22"
-          registry-url: https://registry.npmjs.org/
 
       - name: Install dependencies
         run: npm ci
