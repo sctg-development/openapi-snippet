@@ -1,6 +1,6 @@
 {
   "name": "@sctg/openapi-snippet",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Generates code snippets from Open API (previously Swagger) documents.",
   "type": "module",
   "repository": {
@@ -16,6 +16,12 @@
   "author": "Erik Wittern",
   "license": "MIT",
   "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "MIGRATION.md",
+    "LICENSE"
+  ],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
